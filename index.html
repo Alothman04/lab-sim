@@ -78,8 +78,8 @@ body.bench #panel{display:block}
 <button class="bt b" id="go">ابدأ الجولة</button>
 </div></div>
 <div class="ov hide" id="finish"><div class="card">
-<h2>أحسنت يا خبير القياس! 🎉</h2>
-<p>جرّبت المسطرة والكأس المدرجة والميزان، وعرفت متى نستعمل كل أداة: المسطرة للطول، والكأس المدرجة لكمية الماء، والميزان للكتلة.</p>
+<h2>تهانينا! 🎉</h2>
+<p>لقد قمت بإكمال جميع التجارب بنجاح، يمكنك الآن العودة إلى الـ WebAR والانتقال إلى التقييم النهائي.</p>
 <button class="bt g" id="fin">العودة إلى المختبر</button>
 </div></div>
 <script type="module">
@@ -268,7 +268,7 @@ function enterBench(s){if(mode==='bench'||busy)return;cur=s;mode='bench';documen
 function exitBench(){if(mode!=='bench')return;mode='free';document.body.classList.remove('bench');hands.visible=true;trans=.6;cur.room.benchMark.visible=true;cur.stop&&cur.stop();updWhere();toast('ارجع إلى الباب الأخضر للخروج، أو جرّب غرفة أخرى',2600)}
 function finishStage(s){
   if(!s.done){s.done=true;$('s'+s.idx).classList.add('on');doors[s.idx].star.visible=true}
-  if(stageDefs.every(x=>x.done)){UI.set('أنهيت تجربة '+s.name+'!','أحسنت! أنهيت كل التجارب الثلاث.',[],[{t:'عرض التهنئة',c:'g',f:()=>{exitBench();$('finish').classList.remove('hide')}}])}
+  if(stageDefs.every(x=>x.done)){UI.set('أنهيت تجربة '+s.name+'!','تهانينا! أنهيت جميع التجارب بنجاح.',[],[{t:'عرض التهنئة',c:'g',f:()=>{exitBench();$('finish').classList.remove('hide')}}])}
   else UI.set('أحسنت! أنهيت تجربة '+s.name,'تعلّمت كيف نستعمل هذه الأداة. يمكنك إعادة التجربة أو الانتقال إلى أداة أخرى.',[],[{t:'العودة إلى المختبر',c:'g',f:exitBench},{t:'أعد التجربة',c:'w',f:()=>s.start()}])}
 $('fin').onclick=()=>{$('finish').classList.add('hide')};
 $('go').onclick=()=>{$('intro').classList.add('hide');started=true;updWhere()};
