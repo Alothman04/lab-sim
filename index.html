@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مختبر القياس: محاكاة ثلاثية الأبعاد</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&display=swap">
+<style>
+:root{--y:#ffd23f;--b:#1f6fe0;--p:#ff5d8f;--g:#2bb673;--ink:#1d2340;--dk:#0b3c8a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1f6fe0;font-family:"Baloo Bhaijaan 2",Tahoma,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:700 18px "Baloo Bhaijaan 2",Tahoma,sans-serif;cursor:pointer;color:var(--ink)}
+#hud{position:fixed;top:0;inset-inline:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;pointer-events:none;background:linear-gradient(#1f6fe0cc,#1f6fe000)}
+#hud h1{margin:0;font-size:clamp(18px,4.5vw,30px);color:#fff;text-shadow:0 2px 0 var(--dk);line-height:1.1}
+#stars{display:flex;gap:6px;background:#fff;border-radius:40px;padding:4px 12px;box-shadow:0 3px 0 var(--dk);font-weight:800;font-size:15px;align-items:center}
+#stars i{font-style:normal;font-size:22px;filter:grayscale(1);opacity:.45}
+#stars i.on{filter:none;opacity:1}
+#where{position:fixed;top:56px;inset-inline:0;margin:auto;width:fit-content;max-width:90vw;z-index:5;background:var(--y);border-radius:30px;padding:3px 16px;font-weight:800;font-size:16px;box-shadow:0 3px 0 #c99a00;pointer-events:none;text-align:center}
+#cross{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #1d234088;z-index:4;pointer-events:none}
+body.bench #cross,body.bench .pad,body.bench #act{display:none}
+#prompt{position:fixed;left:50%;top:calc(50% + 28px);transform:translateX(-50%);z-index:5;background:#fff;border-radius:20px;padding:2px 14px;font-weight:800;font-size:17px;box-shadow:0 3px 0 var(--dk);pointer-events:none;display:none;white-space:nowrap}
+.pad{position:fixed;z-index:6;left:12px;bottom:16px;display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:6px;direction:ltr}
+.pad button{width:56px;height:56px;border-radius:50%;border:4px solid #fff;background:var(--b);color:#fff;font:800 26px sans-serif;box-shadow:0 4px 0 var(--dk);touch-action:none;padding:0}
+.pad button:active,.pad button.on{transform:translateY(3px);box-shadow:none;background:#174fa8}
+.pad .u{grid-area:1/2}.pad .l{grid-area:2/1}.pad .r{grid-area:2/3}.pad .d{grid-area:3/2}
+#act{position:fixed;z-index:6;right:14px;bottom:24px;width:92px;height:92px;border-radius:50%;border:5px solid #fff;background:var(--p);color:#fff;font-weight:800;font-size:20px;box-shadow:0 5px 0 #b3265a;padding:0}
+#act:active{transform:translateY(4px);box-shadow:none}
+#look{position:fixed;z-index:6;left:50%;bottom:6px;transform:translateX(-50%);font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000a;pointer-events:none;white-space:nowrap}
+#panel{position:fixed;z-index:8;inset-inline:0;bottom:0;margin:auto;max-width:720px;display:none;background:#fffffff4;border:6px solid var(--b);border-bottom:0;border-radius:26px 26px 0 0;padding:10px 16px 12px;box-shadow:0 -6px 0 var(--dk);max-height:46vh;overflow:auto;touch-action:pan-y}
+body.bench #panel{display:block}
+#ptitle{font-weight:800;font-size:clamp(19px,4.6vw,26px);color:var(--b);line-height:1.15}
+#pmsg{font-size:clamp(16px,3.8vw,19px);margin:2px 0 6px;line-height:1.35}
+#pctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.stp{display:flex;align-items:center;gap:8px;background:#f3f7ff;border:3px solid #c9d6f2;border-radius:18px;padding:3px 8px}
+.stp b{min-width:84px;text-align:center;font-size:22px}
+.stp button{width:44px;height:44px;border-radius:50%;border:3px solid var(--b);background:#fff;font-size:24px;padding:0}
+#fb{min-height:24px;font-weight:800;font-size:clamp(16px,3.8vw,19px);margin-bottom:6px}
+#fb.ok{color:#14864f}#fb.no{color:#d0245a}#fb.in{color:var(--b)}
+#pbtns{display:flex;flex-wrap:wrap;gap:8px}
+.bt{min-height:46px;padding:4px 18px;border-radius:26px;border:4px solid #fff;color:#fff;box-shadow:0 4px 0 #0006;touch-action:manipulation}
+.bt:active{transform:translateY(3px);box-shadow:none}
+.bt.b{background:var(--b)}.bt.g{background:var(--g)}.bt.p{background:var(--p)}.bt.y{background:var(--y);color:var(--ink)}.bt.w{background:#fff;color:var(--ink);border-color:#c9d6f2;box-shadow:0 4px 0 #c9d6f2}
+.bt:disabled{opacity:.45}
+#fade{position:fixed;inset:0;background:#fff;z-index:20;opacity:0;pointer-events:none;transition:opacity .35s}
+#fade.on{opacity:1}
+.ov{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#0b3c8acc;padding:12px;overflow:auto}
+.ov.hide{display:none}
+.card{background:#fff;border:6px solid var(--y);border-radius:30px;max-width:560px;width:100%;padding:16px 22px 20px;box-shadow:0 10px 0 #c99a00;touch-action:pan-y}
+.card h2{margin:0 0 4px;font-size:clamp(26px,6vw,36px);line-height:1.1;color:var(--b)}
+.card p{margin:0 0 8px;font-size:18px;line-height:1.4}
+.card ul{margin:0 0 12px;padding-inline-start:22px;font-size:17px;line-height:1.5}
+.card .bt{font-size:22px;min-height:54px}
+#toast{position:fixed;top:92px;inset-inline:0;margin:auto;width:fit-content;max-width:90vw;z-index:9;background:#fff;border:4px solid var(--g);border-radius:20px;padding:6px 16px;font-weight:800;font-size:17px;box-shadow:0 4px 0 #14683f;display:none;text-align:center}
+@media(max-width:560px){.pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(3,50px)}.pad button{width:50px;height:50px;font-size:22px}#act{width:78px;height:78px;font-size:17px}}
+@media(prefers-reduced-motion:reduce){#fade{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><h1>مختبر القياس</h1><div id="stars"><span>التجارب</span><i id="s0" title="المسطرة">⭐</i><i id="s1" title="الكأس المدرجة">⭐</i><i id="s2" title="الميزان">⭐</i></div></div>
+<div id="where"></div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<div id="toast"></div>
+<div class="pad" id="pad"><button class="u" data-k="f" aria-label="للأمام">▲</button><button class="l" data-k="l" aria-label="يسار">◀</button><button class="r" data-k="r" aria-label="يمين">▶</button><button class="d" data-k="b" aria-label="للخلف">▼</button></div>
+<button id="act">تفاعل</button>
+<div id="look">اسحب الشاشة لتدور بنظرك</div>
+<div id="panel"><div id="ptitle"></div><div id="pmsg"></div><div id="pctl"></div><div id="fb"></div><div id="pbtns"></div></div>
+<div id="fade"></div>
+<div class="ov" id="intro"><div class="card">
+<h2>مرحباً في مختبر القياس</h2>
+<p>ادخل من الأبواب الثلاثة، وفي كل غرفة جرّب أداة قياس بنفسك:</p>
+<ul><li>الباب الأزرق: المسطرة وقياس الطول</li><li>الباب الأخضر: الكأس المدرجة وقياس الماء</li><li>الباب الوردي: الميزان وقياس الكتلة</li></ul>
+<p><b>الحركة:</b> أسهم لوحة المفاتيح أو W A S D، ودوران بالفأرة (اسحب) أو Q وE. على الجوال استعمل الأسهم على الشاشة، واسحب الشاشة بإصبعك لتدور. للتفاعل مع شيء اضغط عليه أو اضغط زر «تفاعل» أو المسافة.</p>
+<button class="bt b" id="go">ابدأ الجولة</button>
+</div></div>
+<div class="ov hide" id="finish"><div class="card">
+<h2>أحسنت يا خبير القياس! 🎉</h2>
+<p>جرّبت المسطرة والكأس المدرجة والميزان، وعرفت متى نستعمل كل أداة: المسطرة للطول، والكأس المدرجة لكمية الماء، والميزان للكتلة.</p>
+<button class="bt g" id="fin">العودة إلى المختبر</button>
+</div></div>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const C={y:0xffd23f,b:0x1f6fe0,p:0xff5d8f,g:0x2bb673,ink:0x1d2340,dk:0x0b3c8a};
+await Promise.race([document.fonts.load('800 40px "Baloo Bhaijaan 2"').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
+const FONT='"Baloo Bhaijaan 2",Tahoma,sans-serif';
+
+/* ---------- renderer / scene ---------- */
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xbfe3ff);
+const camera=new THREE.PerspectiveCamera(70,1,0.05,100);
+camera.rotation.order='YXZ';
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffffff,0xc9d6f2,2.2));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(5,10,6);scene.add(sun);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+addEventListener('resize',()=>{resize();if(mode==='bench')setBench(true)});resize();
+
+/* ---------- helpers ---------- */
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.65,metalness:0,...o});
+function tex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return {t,c,x}}
+function rr(x,X,Y,W,H,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+W,Y,X+W,Y+H,r);x.arcTo(X+W,Y+H,X,Y+H,r);x.arcTo(X,Y+H,X,Y,r);x.arcTo(X,Y,X+W,Y,r);x.closePath()}
+function label(text,w,h,bg,fg,px,sizeW,sizeH,border){
+  const {t}=tex(w,h,(x)=>{x.direction='rtl';x.textAlign='center';x.textBaseline='middle';
+    if(bg){x.fillStyle=bg;rr(x,6,6,w-12,h-12,h*.22);x.fill();if(border){x.lineWidth=10;x.strokeStyle=border;x.stroke()}}
+    x.fillStyle=fg;x.font='800 '+px+'px '+FONT;
+    const lines=text.split('\n');lines.forEach((l,i)=>x.fillText(l,w/2,h/2+(i-(lines.length-1)/2)*px*1.15))});
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(sizeW,sizeH),new THREE.MeshBasicMaterial({map:t,transparent:true}));return m}
+function box(w,h,d,mat,x,y,z,p){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);if(p)p.add(m);return m}
+function cyl(r,h,mat,x,y,z,p,seg=24){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat);m.position.set(x,y,z);if(p)p.add(m);return m}
+function sph(r,mat,x,y,z,p){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),mat);m.position.set(x,y,z);if(p)p.add(m);return m}
+
+/* ---------- rooms ---------- */
+const colliders=[];const interact=[];
+function makeRoom(cx,w,d,h,wall,accent){
+  const g=new THREE.Group();scene.add(g);
+  const ft=tex(256,256,(x)=>{x.fillStyle='#f4f8ff';x.fillRect(0,0,256,256);x.fillStyle='#cfe0fb';x.fillRect(0,0,128,128);x.fillRect(128,128,128,128)});
+  ft.t.wrapS=ft.t.wrapT=THREE.RepeatWrapping;ft.t.repeat.set(w/2,d/2);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:ft.t,roughness:.8}));fl.rotation.x=-Math.PI/2;fl.position.set(cx,0,0);g.add(fl);
+  const ce=new THREE.Mesh(new THREE.PlaneGeometry(w,d),M(0xffffff));ce.rotation.x=Math.PI/2;ce.position.set(cx,h,0);g.add(ce);
+  const wm=M(wall),am=M(accent);
+  [[0,-d/2,w,0.2],[0,d/2,w,0.2]].forEach(([x,z,ww,t])=>{box(ww,h,t,wm,cx+x,h/2,z,g);box(ww,1,t+.04,am,cx+x,.5,z,g)});
+  [[-w/2],[w/2]].forEach(([x])=>{box(.2,h,d,wm,cx+x,h/2,0,g);box(.24,1,d,am,cx+x,.5,0,g)});
+  for(let i=-1;i<=1;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(2.4,.6),new THREE.MeshBasicMaterial({color:0xfffbe0}));l.rotation.x=Math.PI/2;l.position.set(cx+i*w/3.2,h-.02,0);g.add(l)}
+  return {g,cx,w,d,h,minX:cx-w/2+.7,maxX:cx+w/2-.7,minZ:-d/2+.7,maxZ:d/2-.7}
+}
+const hub=makeRoom(0,24,18,4.2,0xfff3d0,C.b);
+const stageDefs=[
+ {id:'ruler',name:'المسطرة',sub:'قياس الطول',col:C.b,cx:40},
+ {id:'cyl',name:'الكأس المدرجة',sub:'قياس الماء',col:C.g,cx:80},
+ {id:'bal',name:'الميزان',sub:'قياس الكتلة',col:C.p,cx:120}];
+stageDefs.forEach((s,i)=>{s.room=makeRoom(s.cx,14,12,3.9,0xfff3d0,s.col);s.room.minZ=-2.4;s.done=false;s.idx=i});
+
+/* hub doors */
+const doors=[];
+stageDefs.forEach((s,i)=>{
+  const dx=[-6,0,6][i],z=-9+.12;
+  const g=new THREE.Group();g.position.set(dx,0,z);hub.g.add(g);
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.7,2.8),new THREE.MeshBasicMaterial({color:s.col}));glow.position.set(0,1.45,.12);g.add(glow);
+  box(2.1,.25,.3,M(s.col),0,2.95,.15,g);box(.25,3,.3,M(s.col),-1,1.5,.15,g);box(.25,3,.3,M(s.col),1,1.5,.15,g);
+  const hinge=new THREE.Group();hinge.position.set(-.85,0,.2);g.add(hinge);
+  const panel=box(1.7,2.8,.12,M(s.col,{roughness:.4}),.85,1.4,0,hinge);
+  sph(.08,M(C.y),1.4,1.3,.1,hinge);
+  const lab=label(s.name+'\n'+s.sub,512,256,'#ffffff','#1d2340',74,2.4,1.2,'#'+s.col.toString(16).padStart(6,'0'));lab.position.set(0,3.9,.2);g.add(lab);
+  const star=label('⭐',128,128,null,'#000',90,.7,.7);star.position.set(0,3.2,.35);star.visible=false;g.add(star);
+  panel.userData.act=()=>go(i+1);panel.userData.label='ادخل: '+s.name;interact.push(panel);
+  doors.push({x:dx,hinge,open:0,star,s});
+});
+/* hub decor */
+const board=label('مرحباً في\nمختبر القياس',640,384,'#ffffff','#1f6fe0',110,5,3,'#ffd23f');board.rotation.y=Math.PI/2;board.position.set(-11.85,2.2,0);hub.g.add(board);
+function shelf(x,z,ry){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;hub.g.add(g);
+  box(5,.12,.8,M(0xe9b872),0,.9,0,g);box(5,.12,.8,M(0xe9b872),0,1.7,0,g);box(.15,2,.8,M(C.b),-2.5,1,0,g);box(.15,2,.8,M(C.b),2.5,1,0,g);
+  const cols=[C.p,C.y,C.g,C.b,0xff9a3d,0x8e6bff];
+  for(let r=0;r<2;r++)for(let k=0;k<8;k++){const c=cols[(k+r)%6],hh=.3+((k*7+r*3)%4)*.07;
+    if(k%2)cyl(.14,hh,M(c),-2.1+k*.6,.96+r*.8+hh/2,0,g);else box(.3,hh,.3,M(c),-2.1+k*.6,.96+r*.8+hh/2,0,g)}
+  return g}
+shelf(11.5,-3,-Math.PI/2);shelf(11.5,4,-Math.PI/2);
+function table(x,z){const g=new THREE.Group();g.position.set(x,0,z);hub.g.add(g);
+  box(2.6,.15,1.4,M(0xe9b872),0,.95,0,g);[[-1.1,-.5],[1.1,-.5],[-1.1,.5],[1.1,.5]].forEach(([a,b])=>box(.12,.9,.12,M(C.b),a,.45,b,g));
+  cyl(.18,.34,M(0xffffff,{transparent:true,opacity:.5}),-.6,1.2,0,g);cyl(.16,.24,M(C.g),.1,1.14,.1,g);box(.5,.1,.4,M(C.p),.7,1.07,0,g);
+  colliders.push({x,z,r:1.5});}
+table(-5,3.5);table(5,3.5);
+const pb=label('جرّب بنفسك!\nكل أداة تقيس شيئاً',512,256,'#ffd23f','#1d2340',64,3,1.5);pb.position.set(0,2.4,8.85);pb.rotation.y=Math.PI;hub.g.add(pb);
+
+/* stage decor + exit doors */
+stageDefs.forEach(s=>{
+  const R=s.room,g=R.g;
+  const ex=new THREE.Group();ex.position.set(R.cx,0,6-.12);ex.rotation.y=Math.PI;g.add(ex);
+  box(1.8,2.8,.1,M(0x2bb673),0,1.4,0,ex);box(2.1,.2,.2,M(C.dk),0,2.9,0,ex);
+  const el=label('الخروج',256,128,'#fff','#14683f',70,1.4,.7);el.position.set(0,3.3,.1);ex.add(el);
+  const p=label(({ruler:'ابدأ القياس\nمن الصفر',cyl:'اقرأ المستوى\nوالعين أمام التدريجة',bal:'الكفة الأثقل\nتنزل للأسفل'})[s.id],512,320,'#fff','#1d2340',74,3,1.9,'#'+s.col.toString(16).padStart(6,'0'));
+  p.scale.setScalar(.75);p.position.set(R.cx-5.2,2.4,-5.88);g.add(p);
+  const t=label(s.name,512,160,'#'+s.col.toString(16).padStart(6,'0'),'#fff',90,3.2,1,null);t.position.set(R.cx-4.5,3.0,5.88);t.rotation.y=Math.PI;g.add(t);
+  const crate=(x,z,c)=>{box(.9,.9,.9,M(c),x,.45,z,g);colliders.push({x,z,r:.8})};
+  crate(R.cx-6,-5,0xe9b872);crate(R.cx+6,-5,C.y);crate(R.cx+6,4.8,C.p);crate(R.cx-6,4.8,C.g);
+  /* bench */
+  const b=new THREE.Group();b.position.set(R.cx,0,-3.8);g.add(b);
+  box(7.4,.14,1.9,M(0xe9b872),0,.93,0,b);box(7,.85,1.5,M(s.col),0,.43,0,b);
+  s.bench=b;
+  const top=new THREE.Mesh(new THREE.BoxGeometry(7.4,.3,1.9),new THREE.MeshBasicMaterial({visible:false}));top.position.set(0,1,0);b.add(top);
+  top.userData.act=()=>enterBench(s);top.userData.label='ابدأ التجربة: '+s.name;interact.push(top);
+  s.room.benchMark=label('اضغط على الطاولة\nلتبدأ التجربة',512,256,'#ffd23f','#1d2340',64,2.4,1.2);s.room.benchMark.position.set(R.cx,2.8,-4.6);g.add(s.room.benchMark);
+});
+
+/* ---------- player, hands ---------- */
+const P={x:0,z:6,yaw:0,pitch:0,room:0};
+const hands=new THREE.Group();camera.add(hands);
+function hand(side){const g=new THREE.Group(),sk=M(0xffc89a,{roughness:.5}),cf=M(C.b);
+  const palm=sph(.07,sk,0,0,0,g);palm.scale.set(1.05,.65,1.2);
+  for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.CapsuleGeometry(.017,.075,4,8),sk);f.rotation.x=Math.PI/2;f.position.set((i-1.5)*.036,0,-.11-(i===1||i===2?.012:0));g.add(f)}
+  const th=new THREE.Mesh(new THREE.CapsuleGeometry(.019,.055,4,8),sk);th.position.set(-side*.075,0,-.05);th.rotation.z=side*.9;th.rotation.x=Math.PI/2.4;g.add(th);
+  const sl=cyl(.06,.16,cf,0,0,.14,g);sl.rotation.x=Math.PI/2;
+  g.scale.setScalar(1.1);g.position.set(side*.3,-.3,-.58);g.rotation.set(-.2,-side*.28,side*.12);return g}
+const hL=hand(-1),hR=hand(1);hands.add(hL,hR);
+const keys={},touch={f:0,b:0,l:0,r:0};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','Enter','KeyF'].includes(e.code)&&started&&mode==='free'){e.preventDefault();doInteract()}if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+document.querySelectorAll('#pad button').forEach(b=>{const k=b.dataset.k;
+  const on=e=>{e.preventDefault();touch[k]=1;b.classList.add('on')},off=e=>{e.preventDefault();touch[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
+$('act').addEventListener('click',()=>doInteract());
+/* look + tap */
+let drag=null;
+$('c').addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()};$('c').setPointerCapture(e.pointerId)});
+$('c').addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId||mode!=='free')return;
+  P.yaw-=(e.clientX-drag.x)*.006;P.pitch=Math.max(-1.2,Math.min(1.2,P.pitch-(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY});
+$('c').addEventListener('pointerup',e=>{if(!drag)return;const d=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy),t=performance.now()-drag.t;
+  if(d<8&&t<400&&started&&mode==='free')pick(e.clientX,e.clientY);drag=null});
+
+/* ---------- picking ---------- */
+const ray=new THREE.Raycaster();ray.far=9;
+function findAct(o){while(o){if(o.userData&&o.userData.act)return o;o=o.parent}return null}
+function pickAt(nx,ny){ray.setFromCamera(new THREE.Vector2(nx,ny),camera);
+  const hits=ray.intersectObjects(interact,true);
+  for(const h of hits){if(h.distance>8)continue;const a=findAct(h.object);if(a&&roomOf(a)===P.room)return a;}return null}
+function roomOf(o){let p=o;while(p&&p.parent!==scene)p=p.parent;const x=new THREE.Vector3();o.getWorldPosition(x);return x.x<20?0:x.x<60?1:x.x<100?2:3}
+function pick(cx,cy){const a=pickAt(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);if(a)a.userData.act()}
+function doInteract(){const a=pickAt(0,0);if(a)a.userData.act()}
+
+/* ---------- rooms & travel ---------- */
+const rooms=[hub,...stageDefs.map(s=>s.room)];
+function go(i,fromBench){
+  if(busy)return;busy=true;$('fade').classList.add('on');
+  setTimeout(()=>{
+    if(i===0){const k=P.room-1;P.x=doors[k>=0?k:1].x;P.z=-9+3;P.yaw=Math.PI}
+    else{P.x=rooms[i].cx;P.z=4.4;P.yaw=0}
+    P.pitch=0;P.room=i;updWhere();
+    setTimeout(()=>{$('fade').classList.remove('on');busy=false;cool=1.2},120)},380)}
+let busy=false,cool=0,started=false;
+function updWhere(){$('where').textContent=P.room===0?'المختبر: اختر بابًا':'غرفة '+stageDefs[P.room-1].name;
+  if(P.room>0)toast('تقدّم إلى الطاولة ثم اضغط عليها لتبدأ التجربة')}
+let toastT;function toast(t,ms=3200){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms)}
+
+/* ---------- panel UI ---------- */
+const UI={
+  set(title,msg,ctl,btns){$('ptitle').textContent=title;$('pmsg').textContent=msg;const c=$('pctl');c.innerHTML='';(ctl||[]).forEach(e=>c.appendChild(e));
+    const b=$('pbtns');b.innerHTML='';(btns||[]).forEach(o=>{const e=document.createElement('button');e.className='bt '+(o.c||'b');e.textContent=o.t;e.onclick=()=>o.f(e);if(o.id)e.id=o.id;b.appendChild(e)});
+    UI.fb('');if(mode==='bench')setBench(false)},
+  fb(t,c){const e=$('fb');e.textContent=t;e.className=c||''},
+  btn(t,f,c='w'){const e=document.createElement('button');e.className='bt '+c;e.textContent=t;e.onclick=f;return e},
+  stepper(min,max,step,val,unit){const d=document.createElement('div');d.className='stp';
+    const m=document.createElement('button'),p=document.createElement('button'),v=document.createElement('b');m.textContent='−';p.textContent='+';
+    d.val=val;const r=()=>v.textContent=d.val+' '+unit;
+    m.onclick=()=>{d.val=Math.max(min,d.val-step);r()};p.onclick=()=>{d.val=Math.min(max,d.val+step);r()};
+    d.append(p,v,m);r();return d}};
+
+/* ---------- bench mode ---------- */
+let mode='free',cur=null,benchPos=new THREE.Vector3(),benchQ=new THREE.Quaternion(),trans=0;
+const tmpO=new THREE.Object3D();
+function setBench(enter){
+  const c=cur.cam;const fov=camera.fov*Math.PI/180,asp=camera.aspect;
+  const pf=Math.min(.6,($('panel').offsetHeight||240)/innerHeight);
+  const dv=(c.H/(1-pf))/2/Math.tan(fov/2),dh=c.W/2/(Math.tan(fov/2)*asp);
+  const d=Math.max(dv,dh)*1.06;const dir=c.dir.clone().normalize();
+  const pos=c.target.clone().addScaledVector(dir,d);
+  const look=c.target.clone();look.y-=pf*d*Math.tan(fov/2)*(1.0);
+  benchPos.copy(pos);benchQ.setFromRotationMatrix(new THREE.Matrix4().lookAt(pos,look,new THREE.Vector3(0,1,0)));
+  if(enter)trans=.7}
+function enterBench(s){if(mode==='bench'||busy)return;cur=s;mode='bench';document.body.classList.add('bench');$('prompt').style.display='none';$('toast').style.display='none';hands.visible=false;
+  s.room.benchMark.visible=false;$('where').textContent='تجربة: '+s.name;
+  s.start();setBench(true)}
+function exitBench(){if(mode!=='bench')return;mode='free';document.body.classList.remove('bench');hands.visible=true;trans=.6;cur.room.benchMark.visible=true;cur.stop&&cur.stop();updWhere();toast('ارجع إلى الباب الأخضر للخروج، أو جرّب غرفة أخرى',2600)}
+function finishStage(s){
+  if(!s.done){s.done=true;$('s'+s.idx).classList.add('on');doors[s.idx].star.visible=true}
+  if(stageDefs.every(x=>x.done)){UI.set('أنهيت تجربة '+s.name+'!','أحسنت! أنهيت كل التجارب الثلاث.',[],[{t:'عرض التهنئة',c:'g',f:()=>{exitBench();$('finish').classList.remove('hide')}}])}
+  else UI.set('أحسنت! أنهيت تجربة '+s.name,'تعلّمت كيف نستعمل هذه الأداة. يمكنك إعادة التجربة أو الانتقال إلى أداة أخرى.',[],[{t:'العودة إلى المختبر',c:'g',f:exitBench},{t:'أعد التجربة',c:'w',f:()=>s.start()}])}
+$('fin').onclick=()=>{$('finish').classList.add('hide')};
+$('go').onclick=()=>{$('intro').classList.add('hide');started=true;updWhere()};
+function backBtn(){return {t:'رجوع للغرفة',c:'w',f:exitBench}}
+
+/* ==================== STAGE 1: ruler ==================== */
+const S1=stageDefs[0],S2=stageDefs[1],S3=stageDefs[2];
+(function(){
+  const b=S1.bench,zeroX=-2.1,CM=.3;
+  const rt=tex(1600,224,(x,w,h)=>{x.fillStyle='#ffe58a';x.fillRect(0,0,w,h);x.fillStyle='#1d2340';x.textAlign='center';x.font='800 64px '+FONT;
+    for(let k=0;k<=15;k++){const px=50+k*100;x.fillRect(px-3,h-110,6,110);x.fillText(k,px,h-120)}
+    for(let k=0;k<15;k++){const px=100+k*100;x.fillRect(px-2,h-60,4,60)}
+    x.font='800 44px '+FONT;x.textAlign='left';x.fillText('سم',6,44)});
+  const rl=new THREE.Mesh(new THREE.BoxGeometry(4.8,.05,.7),M(0xffe58a));rl.position.set(zeroX+2.25,1.03,-.25);b.add(rl);
+  const rp=new THREE.Mesh(new THREE.PlaneGeometry(4.8,.7),new THREE.MeshBasicMaterial({map:rt.t}));rp.rotation.x=-Math.PI/2;rp.position.set(zeroX+2.25,1.056,-.25);b.add(rp);
+  const guide=box(.04,.06,.9,M(C.p),0,1.08,-.2,b);guide.visible=false;
+  const mk={
+    pencil:(L)=>{const g=new THREE.Group();const z=L*CM;
+      const e=cyl(.1,.2,M(C.p),.1,0,0,g);e.rotation.z=Math.PI/2;const r=cyl(.105,.1,M(0xb8c2cc),.25,0,0,g);r.rotation.z=Math.PI/2;
+      const bd=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,z-.75,6),M(C.y));bd.rotation.z=Math.PI/2;bd.position.x=.3+(z-.75)/2;g.add(bd);
+      const co=new THREE.Mesh(new THREE.ConeGeometry(.1,.45,12),M(0xe9b872));co.rotation.z=-Math.PI/2;co.position.x=z-.45/2-.05;g.add(co);
+      const tp=new THREE.Mesh(new THREE.ConeGeometry(.04,.12,10),M(0x333333));tp.rotation.z=-Math.PI/2;tp.position.x=z-.06;g.add(tp);return g},
+    crayon:(L)=>{const g=new THREE.Group();const z=L*CM;
+      const bd=cyl(.11,z-.4,M(C.p),0,0,0,g);bd.rotation.z=Math.PI/2;bd.position.x=(z-.4)/2;
+      const bn=cyl(.115,.5,M(0xffffff),.5,0,0,g);bn.rotation.z=Math.PI/2;
+      const co=new THREE.Mesh(new THREE.ConeGeometry(.11,.4,16),M(C.p));co.rotation.z=-Math.PI/2;co.position.x=z-.2;g.add(co);return g},
+    eraser:(L)=>{const g=new THREE.Group();const z=L*CM;
+      box(z,.2,.45,M(0xff9ec0),z/2,0,0,g);box(z*.5,.215,.46,M(C.b),z*.28,0,0,g);return g}};
+  const tasks=[{k:'pencil',len:9,name:'القلم الرصاص',st:2},{k:'crayon',len:6,name:'قلم التلوين',st:3},{k:'eraser',len:4,name:'الممحاة',st:1}];
+  let i=0,obj=null,sc=0,tries=0;
+  function task(){
+    if(obj)b.remove(obj);if(i>=tasks.length){guide.visible=false;return finishStage(S1)}
+    const t=tasks[i];tries=0;sc=t.st;guide.visible=false;
+    obj=mk[t.k](t.len);obj.position.set(zeroX+sc*CM,1.13,.45);obj.userData.tx=obj.position.x;b.add(obj);
+    const slide=d=>{sc=Math.max(-2,Math.min(8,sc+d));obj.userData.tx=zeroX+sc*CM;UI.fb(sc===0?'ممتاز! حافة الجسم عند الصفر. الآن اقرأ الرقم عند نهايته.':'',sc===0?'ok':'')};
+    const st=UI.stepper(0,15,1,0,'سم');
+    UI.set('التجربة '+(i+1)+' من 3: '+t.name,'ضع حافة '+t.name+' اليسرى على الصفر تماماً، ثم اقرأ الرقم الذي تنتهي عنده نهايته.',
+      [UI.btn('◀ حرّك لليسار',()=>slide(-1),'b'),UI.btn('حرّك لليمين ▶',()=>slide(1),'b'),st],
+      [{t:'تأكيد القراءة',c:'g',f:()=>{
+        if(sc!==0)return UI.fb('ابدأ القياس من الصفر: حرّك الجسم لليسار حتى تلامس حافته الصفر.','no');
+        if(st.val===t.len){UI.fb('أحسنت! طول '+t.name+' هو '+t.len+' سم.','ok');guide.position.x=zeroX+t.len*CM;guide.visible=true;
+          setTimeout(()=>{i++;task()},1800)}
+        else{tries++;if(tries>=2){guide.position.x=zeroX+t.len*CM;guide.visible=true}
+          UI.fb(tries>=2?'ظهر خط وردي عند نهاية الجسم. اقرأ الرقم الذي تحته.':'فكّر مرة أخرى: انظر إلى الرقم الذي تنتهي عنده نهاية الجسم.','no')}}},backBtn()])}
+  S1.start=()=>{i=0;task()};
+  S1.cam={target:new THREE.Vector3(S1.cx,1.1,-3.9),dir:new THREE.Vector3(0,1.15,.9),W:5.4,H:1.8};
+  S1.tick=dt=>{if(obj)obj.position.x+=(obj.userData.tx-obj.position.x)*Math.min(1,dt*10)};
+})();
+S1.cam.target.x=S1.cx;
+
+/* ==================== STAGE 2: graduated cylinder ==================== */
+(function(){
+  const b=S2.bench;
+  const gt=tex(400,1100,(x)=>{x.fillStyle='#1d2340';x.font='800 34px '+FONT;x.textAlign='left';
+    for(let m=0;m<=100;m+=10){const y=(2.2-(.1+.02*m))*500;x.fillRect(70,y-3,m%20===0?110:80,6);x.fillText(m,200,y+11)}x.font='800 30px '+FONT;x.fillText('مل',300,40)});
+  function mkCyl(x){
+    const g=new THREE.Group();g.position.set(x,1.0,0);b.add(g);
+    cyl(.5,.1,M(C.b),0,.05,0,g);
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,2.2,32,1,true),new THREE.MeshStandardMaterial({color:0xcfe9ff,transparent:true,opacity:.22,side:THREE.DoubleSide,roughness:.1}));tube.position.y=1.1;g.add(tube);
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,1,32),new THREE.MeshStandardMaterial({color:0x1e88ff,transparent:true,opacity:.92,roughness:.2}));w.renderOrder=1;tube.renderOrder=2;g.add(w);
+    const mp=new THREE.Mesh(new THREE.PlaneGeometry(.8,2.2),new THREE.MeshBasicMaterial({map:gt.t,transparent:true}));mp.position.set(0,1.1,.33);g.add(mp);
+    const o={g,w,cur:0,tgt:0};return o}
+  const L=mkCyl(-1.5),R=mkCyl(1.5);
+  const stream=box(.07,1,.07,new THREE.MeshBasicMaterial({color:0x2a8cff}),0,0,0,L.g);stream.visible=false;
+  const stone=sph(.16,M(0x7a7f87),0,0,0,L.g);stone.scale.set(1,.85,1);stone.visible=false;let drop=0;
+  function lvl(o){const h=Math.max(.001,.02*o.cur);o.w.scale.y=h;o.w.position.y=.1+h/2;o.w.visible=o.cur>0.2}
+  function setLvl(o,v,now){o.tgt=v;if(now){o.cur=v;lvl(o)}}
+  setLvl(L,0,1);setLvl(R,0,1);R.g.visible=false;
+  const tasks=[{t:'fill',v:50},{t:'fill',v:80},{t:'cmp',a:70,b:30},{t:'stone',a:40,b:60}];
+  let i=0;
+  function fillT(t){setLvl(L,0,1);R.g.visible=false;L.g.position.x=0;stone.visible=false;
+    UI.set('التجربة '+(i+1)+' من 4: املأ الكأس','اصبب الماء حتى يصل سطحه إلى التدريجة '+t.v+' مل. انظر إلى أعلى سطح الماء وقارنه بالأرقام.',[UI.btn('صبّ 10 مل',()=>{L.tgt=Math.min(100,L.tgt+10)},'b'),UI.btn('أفرغ 10 مل',()=>{L.tgt=Math.max(0,L.tgt-10)},'w')],
+      [{t:'وصل الماء إلى المطلوب',c:'g',f:()=>{
+        if(Math.abs(L.cur-L.tgt)>.6)return UI.fb('انتظر حتى يتوقف الماء عن الحركة.','in');
+        if(L.tgt===t.v){UI.fb('أحسنت! في الكأس '+t.v+' مل من الماء.','ok');setTimeout(()=>{i++;task()},1700)}
+        else UI.fb(L.tgt<t.v?'ما زال الماء أقل من '+t.v+' مل. اصبب المزيد.':'الماء أكثر من '+t.v+' مل. أفرغ قليلاً.','no')}},backBtn()])}
+  function cmpT(t){L.g.position.x=-1.5;R.g.visible=true;setLvl(L,t.a,1);setLvl(R,t.b,1);
+    const st=UI.stepper(0,100,10,0,'مل');st.style.display='none';let chosen=false,tries=0;
+    const pk=(side)=>{const right=t.a>t.b?'left':'right';
+      if(side===right){chosen=true;UI.fb('صحيح! الماء في الكأس '+(side==='left'?'اليسرى':'اليمنى')+' أعلى، فهو أكثر. الآن اقرأ كم مل فيه.','ok');st.style.display='';$('pbtns').firstChild.disabled=true;$('pbtns').children[1].disabled=true;$('pbtns').children[2].style.display=''}
+      else UI.fb('انظر إلى مستوى الماء في الكأسين: الأعلى هو الأكثر ماءً.','no')};
+    UI.set('التجربة 3 من 4: قارن الماء','أي كأس فيه ماء أكثر؟ ثم اقرأ مستوى الماء فيه.',[st],
+      [{t:'الكأس اليسرى',c:'b',f:()=>pk('left')},{t:'الكأس اليمنى',c:'p',f:()=>pk('right')},{t:'تأكيد القراءة',c:'g',f:()=>{const big=Math.max(t.a,t.b);
+        if(st.val===big){UI.fb('أحسنت! فيه '+big+' مل، والآخر فيه '+Math.min(t.a,t.b)+' مل.','ok');setTimeout(()=>{i++;task()},1900)}
+        else{tries++;UI.fb(tries>1?'انظر إلى الرقم المقابل لسطح الماء تماماً.':'اقرأ الرقم عند أعلى سطح الماء.','no')}}},backBtn()]);
+    $('pbtns').children[2].style.display='none'}
+  function stoneT(t){setLvl(L,t.a,1);R.g.visible=false;L.g.position.x=0;stone.visible=false;drop=0;
+    const st=UI.stepper(0,100,10,0,'مل');st.style.display='none';
+    UI.set('التجربة 4 من 4: الحجر في الماء','في الكأس '+t.a+' مل من الماء. أسقط الحجر في الكأس، ولاحظ ماذا يحدث لمستوى الماء.',[st],
+      [{t:'أسقط الحجر',c:'b',f:(e)=>{e.disabled=true;stone.position.set(0,2.7,0);stone.visible=true;drop=1;UI.fb('')}},
+       {t:'تأكيد القراءة',c:'g',f:()=>{if(Math.abs(L.cur-t.b)>.6)return UI.fb('أسقط الحجر أولاً وانتظر حتى يستقر الماء.','in');
+         if(st.val===t.b){UI.fb('أحسنت! ارتفع الماء من '+t.a+' إلى '+t.b+' مل، لأن الحجر يشغل مكاناً في الكأس.','ok');setTimeout(()=>{i++;task()},2600)}
+         else UI.fb('اقرأ مستوى الماء الجديد عند التدريجة القريبة من سطحه.','no')}},backBtn()]);
+    st.style.display='';st.val=t.a;st.querySelector('b').textContent=t.a+' مل'}
+  function task(){if(i>=tasks.length)return finishStage(S2);const t=tasks[i];({fill:fillT,cmp:cmpT,stone:stoneT})[t.t](t)}
+  S2.start=()=>{i=0;task()};
+  S2.cam={target:new THREE.Vector3(S2.cx,1.95,-3.8),dir:new THREE.Vector3(0,.18,1),W:5.2,H:3.5};
+  S2.tick=dt=>{
+    [L,R].forEach(o=>{if(Math.abs(o.cur-o.tgt)>.01){o.cur+=Math.sign(o.tgt-o.cur)*Math.min(Math.abs(o.tgt-o.cur),dt*28);lvl(o)}});
+    const pour=L.cur<L.tgt-.2&&tasks[i]&&tasks[i].t==='fill';
+    stream.visible=pour;if(pour){const top=2.5,bot=.1+.02*L.cur;stream.scale.y=top-bot;stream.position.y=(top+bot)/2}
+    if(drop===1){stone.position.y-=dt*3;if(stone.position.y<=.1+.02*L.cur+.2){stone.position.y=.35;drop=2;L.tgt=tasks[i].b}}
+  };
+})();
+
+/* ==================== STAGE 3: balance ==================== */
+(function(){
+  const b=S3.bench;const PY=3.4,HALF=2.0,CH=1.3;
+  cyl(.7,.12,M(C.b),0,1.06,0,b);cyl(.12,2.3,M(0xb8c2cc),0,2.2,0,b);sph(.18,M(C.y),0,3.4,0,b);
+  const beam=new THREE.Group();beam.position.set(0,PY,0);b.add(beam);box(HALF*2,.1,.14,M(C.y),0,0,0,beam);sph(.1,M(C.p),-HALF,0,0,beam);sph(.1,M(C.p),HALF,0,0,beam);
+  const needle=box(.05,.5,.05,M(C.p),0,.3,0,beam);
+  function pan(){const g=new THREE.Group();b.add(g);const d=cyl(.7,.07,M(0xe5eaf1,{metalness:.3}),0,0,0,g,32);const rm=new THREE.Mesh(new THREE.TorusGeometry(.7,.04,8,32),M(C.b));rm.rotation.x=Math.PI/2;g.add(rm);
+    const ch=cyl(.015,CH,M(0x555555),0,CH/2,0,g);g.chain=ch;g.items=[];return g}
+  const pl=pan(),pr=pan();
+  const wt=(g)=>{const c=tex(128,128,x=>{x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#1d2340';x.font='800 64px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText(g,64,68)});return c.t};
+  function weight(g){const r={100:.22,50:.18,10:.12}[g],h={100:.26,50:.2,10:.14}[g],col={100:C.b,50:C.g,10:C.y}[g];
+    const m=new THREE.Group();const c=cyl(r,h,M(col,{metalness:.3}),0,h/2,0,m,28);
+    const tp=new THREE.Mesh(new THREE.CircleGeometry(r*.92,28),new THREE.MeshBasicMaterial({map:wt(g)}));tp.rotation.x=-Math.PI/2;tp.position.y=h+.005;m.add(tp);m.userData.m=g;m.userData.h=h;return m}
+  const item={
+    apple:()=>{const g=new THREE.Group();sph(.33,M(0xe63946),0,.33,0,g);cyl(.02,.15,M(0x6b4a2b),0,.7,0,g);const l=sph(.09,M(0x2bb673),.08,.7,0,g);l.scale.set(1.6,.4,1);return g},
+    book:()=>{const g=new THREE.Group();box(.8,.2,.6,M(C.b),0,.1,0,g);box(.78,.12,.58,M(0xffffff),.02,.1,0,g);box(.82,.22,.04,M(C.p),-.4,.1,0,g);return g},
+    ball:()=>{const g=new THREE.Group();sph(.2,M(C.y),0,.2,0,g);return g}};
+  const MASS={apple:150,book:300,ball:70},NAME={apple:'التفاحة',book:'الكتاب',ball:'الكرة'};
+  function place(p,o,list,kind){const n=list.length;o.position.set(kind==='w'?((n%3)-1)*.34:0,.04+(kind==='w'?Math.floor(n/3)*.22:0),kind==='w'?((n%3)===1?.2:-.12):0);p.add(o)}
+  const lItems=[],rItems=[];
+  function clear(){[...lItems,...rItems].forEach(o=>o.parent&&o.parent.remove(o));lItems.length=0;rItems.length=0}
+  const mass=(a)=>a.reduce((s,o)=>s+o.userData.m,0);
+  let th=0;
+  function pose(){const y=PY;[ [pl,-1],[pr,1] ].forEach(([p,s])=>{p.position.set(s*HALF*Math.cos(th),y+s*HALF*Math.sin(th)-CH,0);p.chain.scale.y=1})}
+  const tasks=[{t:'cmp',l:'book',r:'apple'},{t:'meas',k:'apple'},{t:'meas',k:'book'},{t:'meas',k:'ball'}];
+  let i=0,solved=false;
+  function addItem(k,side){const o=item[k]();o.userData.m=MASS[k];if(side==='l'){place(pl,o,lItems,'i');lItems.push(o)}else{place(pr,o,rItems,'i');rItems.push(o)}}
+  function addW(g){if(rItems.length>=9)return;const o=weight(g);place(pr,o,rItems,'w');rItems.push(o);chips()}
+  function chips(){const ws=rItems.filter(o=>o.userData.h);const tot=mass(ws);$('pmsg').dataset.t=tot;const e=$('chips');if(e)e.textContent='الأثقال على الكفة اليمنى: '+(ws.length?ws.map(o=>o.userData.m).join(' + ')+' = '+tot+' غ':'لا شيء')}
+  function cmpT(t){clear();addItem(t.l,'l');addItem(t.r,'r');
+    UI.set('التجربة 1 من 4: قارن الكتلة','وضعنا '+NAME[t.l]+' في الكفة اليسرى و'+NAME[t.r]+' في اليمنى. انظر إلى الميزان: أيهما أثقل؟',[],
+      [{t:NAME[t.l],c:'b',f:()=>{UI.fb('صحيح! الكفة الأثقل تنزل إلى الأسفل، و'+NAME[t.l]+' أثقل.','ok');setTimeout(()=>{i++;task()},2200)}},
+       {t:NAME[t.r],c:'p',f:()=>UI.fb('لاحظ أي كفة نزلت إلى الأسفل: هي الكفة الأثقل.','no')},backBtn()])}
+  function measT(t){clear();addItem(t.k,'l');solved=false;
+    const info=document.createElement('div');info.id='chips';info.style.cssText='font-weight:800;font-size:17px;background:#f3f7ff;border:3px solid #c9d6f2;border-radius:14px;padding:4px 12px;width:100%';
+    UI.set('التجربة '+(i+1)+' من 4: كتلة '+NAME[t.k],'ضع الأثقال في الكفة اليمنى حتى يتوازن الميزان، ثم اعرف كتلة '+NAME[t.k]+' من مجموع الأثقال.',
+      [UI.btn('+100 غ',()=>addW(100),'b'),UI.btn('+50 غ',()=>addW(50),'g'),UI.btn('+10 غ',()=>addW(10),'y'),UI.btn('أزل آخر ثقل',()=>{const w=[...rItems].reverse().find(o=>o.userData.h);if(w){w.parent.remove(w);rItems.splice(rItems.indexOf(w),1);chips()}},'w'),info],[backBtn()]);
+    chips()}
+  function task(){if(i>=tasks.length)return finishStage(S3);const t=tasks[i];th=0;(t.t==='cmp'?cmpT:measT)(t)}
+  S3.start=()=>{i=0;task()};
+  S3.cam={target:new THREE.Vector3(S3.cx,2.35,-3.8),dir:new THREE.Vector3(0,.12,1),W:5.4,H:3.7};
+  S3.tick=dt=>{
+    const L=mass(lItems),R=mass(rItems),d=L-R;
+    const target=d===0?0:Math.sign(d)*Math.min(.26,.07+Math.abs(d)*.0012);
+    th+=(target-th)*Math.min(1,dt*4);beam.rotation.z=th;needle.rotation.z=0;pose();
+    const t=tasks[i];
+    if(t&&t.t==='meas'&&!solved&&d===0&&rItems.some(o=>o.userData.h)&&Math.abs(th)<.01&&mode==='bench'){solved=true;
+      UI.fb('توازن الميزان! كتلة '+NAME[t.k]+' = مجموع الأثقال = '+R+' غ.','ok');setTimeout(()=>{i++;task()},2600)}
+    else if(t&&t.t==='meas'&&!solved){const w=rItems.some(o=>o.userData.h);
+      if(w&&Math.abs(th-target)<.02&&$('fb').className!=='ok'){UI.fb(d>0?'الكفة اليسرى ما زالت أثقل. أضف أثقالاً في اليمنى.':'الكفة اليمنى صارت أثقل. أزل ثقلاً أو غيّره.','in')}}
+  };
+  pose();
+})();
+S2.cam.target.x=S2.cx;S3.cam.target.x=S3.cx;
+
+/* ---------- main loop ---------- */
+const clock=new THREE.Clock();let walk=0;
+function collide(){
+  const R=rooms[P.room];P.x=Math.max(R.minX,Math.min(R.maxX,P.x));P.z=Math.max(R.minZ,Math.min(R.maxZ,P.z));
+  for(const c of colliders){if(roomOfX(c.x)!==P.room)continue;const dx=P.x-c.x,dz=P.z-c.z,d=Math.hypot(dx,dz),m=c.r+.3;if(d<m&&d>0){P.x=c.x+dx/d*m;P.z=c.z+dz/d*m}}}
+function roomOfX(x){return x<20?0:x<60?1:x<100?2:3}
+function frame(){
+  const raw=Math.min(.5,clock.getDelta()),dt=Math.min(.1,raw);
+  if(started&&mode==='free'&&!busy){
+    let f=(keys.KeyW||keys.ArrowUp||touch.f?1:0)-(keys.KeyS||keys.ArrowDown||touch.b?1:0),s=(keys.KeyD||keys.ArrowRight||touch.r?1:0)-(keys.KeyA||keys.ArrowLeft||touch.l?1:0);
+    P.yaw+=((keys.KeyQ?1:0)-(keys.KeyE?1:0))*1.8*dt;
+    if(f||s){const l=Math.hypot(f,s),sp=3.4*dt;f/=l;s/=l;
+      P.x+=(-Math.sin(P.yaw)*f+Math.cos(P.yaw)*s)*sp;P.z+=(-Math.cos(P.yaw)*f-Math.sin(P.yaw)*s)*sp;walk+=dt*9;collide()}
+    cool=Math.max(0,cool-dt);
+    if(!cool){if(P.room===0){doors.forEach((d,i)=>{if(Math.abs(P.x-d.x)<1&&P.z<-9+1.7)go(i+1)})}
+      else if(P.z>6-1.5&&Math.abs(P.x-rooms[P.room].cx)<1.1)go(0)}
+    const a=pickAt(0,0);const pr=$('prompt');if(a){pr.textContent=a.userData.label+' (اضغط)';pr.style.display='block'}else pr.style.display='none';
+    document.body.style.cursor='default';
+  }
+  doors.forEach((d,i)=>{const near=P.room===0&&Math.hypot(P.x-d.x,P.z+9)<3.6;d.open+=((near?1:0)-d.open)*Math.min(1,dt*5);d.hinge.rotation.y=-d.open*1.35});
+  /* camera */
+  let pos,q;
+  if(mode==='bench'){pos=benchPos;q=benchQ}
+  else{pos=new THREE.Vector3(P.x,1.5+Math.sin(walk)*.03,P.z);q=new THREE.Quaternion().setFromEuler(new THREE.Euler(P.pitch,P.yaw,0,'YXZ'))}
+  if(trans>0){trans-=dt;const k=1-Math.exp(-dt*9);camera.position.lerp(pos,k);camera.quaternion.slerp(q,k)}
+  else{camera.position.copy(pos);camera.quaternion.copy(q)}
+  hL.position.y=-.3+Math.sin(walk)*.012;hR.position.y=-.3+Math.cos(walk)*.012;
+  if(cur&&cur.tick)cur.tick(raw);
+  renderer.render(scene,camera);requestAnimationFrame(frame)}
+camera.position.set(P.x,1.5,P.z);
+frame();
+window.__sim={P,go,enterBench,stageDefs,exitBench,S:()=>cur};
+</script>
+</body>
+</html>
